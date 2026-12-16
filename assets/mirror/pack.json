@@ -1,0 +1,402 @@
+[
+  {
+    "id": "base-slim",
+    "name": "标准底模",
+    "slot": "body",
+    "rect": [
+      84.17,
+      123.98,
+      243.22,
+      675.26
+    ]
+  },
+  {
+    "id": "hands-slim",
+    "name": "手部前景",
+    "slot": "body",
+    "rect": [
+      93.77,
+      395.21,
+      209.62,
+      71.21
+    ]
+  },
+  {
+    "id": "base-wide",
+    "name": "丰实底模",
+    "slot": "body",
+    "rect": [
+      67.0,
+      123.98,
+      261.62,
+      675.26
+    ]
+  },
+  {
+    "id": "hands-wide",
+    "name": "手部前景",
+    "slot": "body",
+    "rect": [
+      79.8,
+      388.81,
+      247.22,
+      76.01
+    ]
+  },
+  {
+    "id": "head-1",
+    "name": "高髻",
+    "slot": "head",
+    "rect": [
+      156.17,
+      -8.03,
+      90.41,
+      153.61
+    ],
+    "sourceId": "face-1",
+    "portraitSrc": "./assets/face.webp"
+  },
+  {
+    "id": "head-2",
+    "name": "短发",
+    "slot": "head",
+    "rect": [
+      146.95,
+      -1.71,
+      108.15,
+      141.49
+    ]
+  },
+  {
+    "id": "top-1",
+    "name": "象牙白短袖",
+    "slot": "top",
+    "rect": [
+      94.09,
+      127.58,
+      217.11,
+      174.01
+    ]
+  },
+  {
+    "id": "top-2",
+    "name": "墨蓝长袖",
+    "slot": "top",
+    "rect": [
+      94.33,
+      130.06,
+      211.75,
+      273.17
+    ]
+  },
+  {
+    "id": "bottom-1",
+    "name": "直筒丹宁",
+    "slot": "bottom",
+    "rect": [
+      121.74,
+      290.21,
+      162.63,
+      460.24
+    ]
+  },
+  {
+    "id": "bottom-2",
+    "name": "橄榄宽裤",
+    "slot": "bottom",
+    "rect": [
+      116.96,
+      292.5,
+      163.25,
+      463.09
+    ]
+  },
+  {
+    "id": "shoes-1",
+    "name": "黑色系带鞋",
+    "slot": "shoes",
+    "rect": [
+      133.94,
+      744.75,
+      134.17,
+      55.29
+    ]
+  },
+  {
+    "id": "shoes-2",
+    "name": "白色运动鞋",
+    "slot": "shoes",
+    "rect": [
+      129.89,
+      746.7,
+      139.82,
+      53.34
+    ]
+  },
+  {
+    "id": "bag-1",
+    "name": "黑色腋下包",
+    "slot": "bag",
+    "rect": [
+      243,
+      153,
+      95,
+      124
+    ],
+    "originalSrc": "./assets/extra/prop-bag.webp",
+    "frontSrc": "./assets/mirror/bag-front.webp",
+    "backSrc": "./assets/mirror/bag-strap.webp"
+  },
+  {
+    "id": "garment-look-1",
+    "slot": "suit",
+    "sourceId": "look-1",
+    "rect": [
+      61.052,
+      120.819,
+      273.123,
+      673.541
+    ],
+    "bodySrc": "./assets/mirror/garment-look-1-body.webp",
+    "bodyRect": [
+      60.247,
+      108.734,
+      275.54,
+      689.655
+    ],
+    "footwearId": "footwear-look-1"
+  },
+  {
+    "id": "footwear-look-1",
+    "slot": "shoes",
+    "sourceId": "look-1",
+    "rect": [
+      144.036,
+      756.494,
+      111.988,
+      41.089
+    ]
+  },
+  {
+    "id": "garment-look-2",
+    "slot": "suit",
+    "sourceId": "look-2",
+    "rect": [
+      80.265,
+      108.934,
+      236.822,
+      689.45
+    ],
+    "bodySrc": "./assets/mirror/garment-look-2-body.webp",
+    "bodyRect": [
+      80.265,
+      109.742,
+      236.822,
+      688.642
+    ],
+    "footwearId": "footwear-look-2"
+  },
+  {
+    "id": "footwear-look-2",
+    "slot": "shoes",
+    "sourceId": "look-2",
+    "rect": [
+      149.776,
+      766.053,
+      34.755,
+      29.098
+    ]
+  },
+  {
+    "id": "garment-look-3",
+    "slot": "suit",
+    "sourceId": "look-3",
+    "rect": [
+      102.732,
+      151.774,
+      199.702,
+      580.585
+    ],
+    "bodySrc": "./assets/mirror/garment-look-3-body.webp",
+    "bodyRect": [
+      99.511,
+      109.901,
+      203.728,
+      687.683
+    ],
+    "footwearId": "footwear-look-3"
+  },
+  {
+    "id": "footwear-look-3",
+    "slot": "shoes",
+    "sourceId": "look-3",
+    "rect": [
+      162.32,
+      771.011,
+      78.109,
+      27.378
+    ]
+  },
+  {
+    "id": "garment-look-4",
+    "slot": "suit",
+    "sourceId": "look-4",
+    "rect": [
+      118.327,
+      145.714,
+      167.62,
+      571.69
+    ],
+    "bodySrc": "./assets/mirror/garment-look-4-body.webp",
+    "bodyRect": [
+      103.751,
+      109.275,
+      198.391,
+      687.486
+    ],
+    "footwearId": "footwear-look-4"
+  },
+  {
+    "id": "footwear-look-4",
+    "slot": "shoes",
+    "sourceId": "look-4",
+    "rect": [
+      163.673,
+      712.546,
+      80.166,
+      82.595
+    ]
+  },
+  {
+    "id": "garment-look-5",
+    "slot": "suit",
+    "sourceId": "look-5",
+    "rect": [
+      86.684,
+      126.246,
+      225.396,
+      632.405
+    ],
+    "bodySrc": "./assets/mirror/garment-look-5-body.webp",
+    "bodyRect": [
+      85.873,
+      109.219,
+      227.017,
+      687.538
+    ],
+    "footwearId": "footwear-look-5"
+  },
+  {
+    "id": "footwear-look-5",
+    "slot": "shoes",
+    "sourceId": "look-5",
+    "rect": [
+      157.221,
+      766.758,
+      83.51,
+      29.188
+    ]
+  },
+  {
+    "id": "garment-look-6",
+    "slot": "suit",
+    "sourceId": "look-6",
+    "rect": [
+      96.23,
+      122.701,
+      210.643,
+      629.499
+    ],
+    "bodySrc": "./assets/mirror/garment-look-6-body.webp",
+    "bodyRect": [
+      94.61,
+      108.118,
+      213.884,
+      688.641
+    ],
+    "footwearId": "footwear-look-6"
+  },
+  {
+    "id": "footwear-look-6",
+    "slot": "shoes",
+    "sourceId": "look-6",
+    "rect": [
+      156.992,
+      746.529,
+      93.169,
+      48.61
+    ]
+  },
+  {
+    "id": "garment-look-7",
+    "slot": "suit",
+    "sourceId": "look-7",
+    "rect": [
+      83.256,
+      122.246,
+      231.627,
+      604.351
+    ],
+    "bodySrc": "./assets/mirror/garment-look-7-body.webp",
+    "bodyRect": [
+      83.256,
+      110.828,
+      232.443,
+      687.541
+    ],
+    "footwearId": "footwear-look-7"
+  },
+  {
+    "id": "footwear-look-7",
+    "slot": "shoes",
+    "sourceId": "look-7",
+    "rect": [
+      147.687,
+      725.781,
+      101.133,
+      71.772
+    ]
+  },
+  {
+    "id": "garment-look-8",
+    "slot": "suit",
+    "sourceId": "look-8",
+    "rect": [
+      83.382,
+      135.291,
+      234.076,
+      631.27
+    ],
+    "bodySrc": "./assets/mirror/garment-look-8-body.webp",
+    "bodyRect": [
+      82.566,
+      110.007,
+      234.891,
+      688.361
+    ],
+    "footwearId": "footwear-look-8"
+  },
+  {
+    "id": "footwear-look-8",
+    "slot": "shoes",
+    "sourceId": "look-8",
+    "rect": [
+      148.63,
+      755.142,
+      104.396,
+      41.595
+    ]
+  },
+  {
+    "id": "actor-face-2",
+    "sourceId": "face-2",
+    "slot": "head",
+    "rect": [
+      154.734,
+      8.598,
+      86.165,
+      147.819
+    ],
+    "portraitSrc": "./assets/extra/face-2.webp"
+  }
+]

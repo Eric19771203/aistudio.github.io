@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#181a16">
+  <meta name="description" content="为 AI 漫剧和短片准备角色、服装、场景与姿势。即时试衣、保存造型、导出搭配板。">
+  <meta property="og:title" content="FORME · AI 造型工作台">
+  <meta property="og:description" content="让角色先试衣，再进镜头。">
+  <meta property="og:image" content="https://eric19771203.github.io/aistudio.github.io/media/forme-poster.webp">
+  <title>FORME · AI 造型工作台</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./landing.css">
+</head>
+<body>
+  <header class="wrap nav">
+    <a class="brand" href="./"><img src="./mark.svg" alt="" width="32" height="32"> FORME</a>
+    <nav aria-label="网站导航"><a href="#workflow">使用说明</a><a href="#download">本地版</a></nav>
+    <a class="button compact" href="./studio.html">打开工作台 <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">AI 漫剧与短片 · 角色造型</p>
+        <h1 id="title">让角色先试衣，<br>再进镜头。</h1>
+      </div>
+      <div class="hero-copy">
+        <p>在一处管理角色、服装、妆容、道具、场景和姿势。先在试衣镜里比较搭配，选定造型后再生成定装图。</p>
+        <a class="button" href="./studio.html">开始试衣 <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <figure class="film">
+      <video controls playsinline preload="metadata" poster="./media/forme-poster.webp" aria-label="FORME 工作台演示短片">
+        <source src="./media/forme-trailer.mp4" type="video/mp4">
+        <track kind="captions" src="./media/forme-trailer.vtt" srclang="zh-CN" label="简体中文">
+        <a href="./media/forme-trailer.mp4">下载演示短片</a>
+      </video>
+      <figcaption><span>FORME 产品演示</span><span>固定角色 · 即时换装 · 分件试穿 · 定装参考</span></figcaption>
+    </figure>
+    <section class="section" id="workflow" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">从造型到定装</h2>
+      <div class="steps">
+        <article><span>01</span><h3>准备素材</h3><p>在库里选一个角色和一套服装，或导入自己的图片。透明服装可直接校准，普通照片可手动描边。角色面孔按双眼中心定位，保留头部和短颈。</p></article>
+        <article><span>02</span><h3>快速试穿</h3><p>在舞台上点选内置服装，或打开分件试衣镜分别换头、上衣、下装和鞋。换脸保留衣服，换衣保留脸。拖动人物安排站位，姿势图也能随造型保存。</p></article>
+        <article><span>03</span><h3>保存与生成</h3><p>把搭配存入造型册，导出 PNG 搭配板。需要看正式上身效果时，检查角色、服装和姿势参考，再交给选定的生图服务。</p></article>
+      </div>
+    </section>
+    <section class="section download" id="download" aria-labelledby="download-title">
+      <div><p class="eyebrow">Windows · Python 3.9+</p><h2 id="download-title">本地完整版</h2><p>下载并解压后，双击 <code>Start Studio.cmd</code> 启动。自动抠图在安装可选模型后可用。模型设置支持 Gemini、OpenAI Images Edits 兼容接口、APIMart 和本机 ComfyUI。</p></div>
+      <div><a class="button" href="./downloads/forme-studio.zip" download>下载 Windows 本地版 ↓</a><p><a href="https://github.com/Eric19771203/aistudio.github.io#readme">查看安装、素材和 API 配置说明 ↗</a></p></div>
+    </section>
+    <section class="section faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">常见问题</h2>
+      <details><summary>换一套衣服需要调用模型吗？</summary><p>内置穿搭和已校准的分件素材由浏览器即时合成。要看真实垂坠、侧身或坐姿下的穿着效果，再用生成定装图。</p></details>
+      <details><summary>在线工作台怎样生成定装图？</summary><p>在「模型设置」选择 ChatGPT、Gemini 或千问网页方式。工作台备好参考图和提示词，你在对应网站提交，再把结果导回造型。</p></details>
+      <details><summary>上传的素材保存在哪里？</summary><p>素材、草稿和造型保存在当前浏览器的站点存储里。本地版和在线版地址不同，各有自己的库。请在同一浏览器和网址打开，并保留原图和导出文件。</p></details>
+      <details><summary>什么照片适合分件试穿？</summary><p>用正面、轮廓完整、遮挡少的图片。角色照以双眼清楚为准。衣服对准肩线或腰线，鞋子尽量使用两只鞋都可见的正面图。侧身或严重遮挡的图片适合做生成参考。</p></details>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>FORME Studio · Eric</span><a href="https://github.com/Eric19771203/aistudio.github.io">GitHub ↗</a></footer>
+</body>
+</html>

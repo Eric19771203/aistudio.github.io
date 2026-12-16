@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN" data-edition="web">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191c19">
+  <title>FORME · AI 试衣台</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./character.css">
+  <link rel="stylesheet" href="./wardrobe.css">
+  <link rel="stylesheet" href="./grading.css">
+  <link rel="stylesheet" href="./mirror.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" aria-label="FORME 造型工作室"><img src="./mark.svg" alt=""><strong>FORME</strong><span class="brand-divider"></span><span class="brand-desc">造型工作室</span></div>
+    <nav aria-label="角色创作步骤" class="main-nav glass">
+      <button data-step="dna">DNA</button><button data-step="body">体型</button>
+      <button class="nav-active" id="nav-studio" data-step="style" aria-current="page">造型</button>
+      <button data-step="personality">性格</button><button data-step="story">故事</button>
+    </nav>
+    <nav class="studio-actions" aria-label="工作室工具">
+      <button id="nav-models">模型设置</button>
+      <button id="nav-assets" aria-label="素材库" title="素材库" disabled><i data-icon="layers"></i></button>
+      <button id="nav-list" aria-label="备装清单" title="备装清单"><i data-icon="bag"></i><small hidden></small></button>
+      <button id="nav-favorites" aria-label="收藏夹" title="收藏夹"><i data-icon="heart"></i><small hidden></small></button>
+      <button id="nav-looks" aria-label="造型册" title="造型册"><i data-icon="book"></i><small hidden></small></button>
+      <button id="nav-more" aria-label="更多操作" title="更多操作"><i data-icon="more"></i></button>
+    </nav>
+  </header>
+  <main class="workspace" id="workspace">
+    <div class="stage" id="stage" aria-label="造型预览">
+      <div id="visual-stage">
+      <div class="stage-bg" id="backdrop"></div>
+      <div class="stage-shade"></div>
+      <div id="figure-placement"><div class="figure-zone" id="figure-zone"><div class="ground-shadow"></div><div class="figure-frame" id="figure-handle" aria-label="角色位置，拖动或使用方向键移动，Home 归位"><img class="figure" id="figure" draggable="false" src="./assets/look-1.webp" alt="当前服装全身预览"><div class="scanline"></div><div id="wardrobe-hotspots"></div></div></div></div>
+      </div>
+      <section class="reference-board" id="reference-board" aria-labelledby="board-title" hidden>
+        <div class="board-heading"><h2 id="board-title">搭配参考板</h2><small>LOOK BOARD</small><button id="board-close" type="button" aria-label="关闭搭配参考板" title="关闭搭配参考板 (Esc)"><i data-icon="close"></i></button></div>
+        <div class="board-cards" id="board-cards"></div>
+        <p class="board-note" id="board-note">在「AI 试装」中选择素材并生成</p>
+      </section>
+    </div>
+    <aside class="left-rail" aria-label="试装组件">
+      <div class="profile-shell glass"><button class="profile" id="profile" title="选择角色">
+        <span class="portrait"><img id="face-image" src="./assets/face.webp" alt=""></span>
+        <span class="profile-copy"><small>当前角色</small><strong id="face-name">林序</strong><small id="profile-meta"></small></span>
+      </button><div class="profile-tools"><button id="edit-identity" aria-label="编辑角色档案" title="编辑角色档案"><i data-icon="pencil"></i></button><button id="shuffle-identity" aria-label="随机角色档案" title="随机角色档案"><i data-icon="shuffle"></i></button></div></div>
+      <div class="components glass"><div class="panel-label">造型组件</div><div id="categories" aria-label="资产分类"></div></div>
+      <button id="random-look" class="random-look glass"><i data-icon="shuffle"></i>随机搭配</button>
+      <button class="scene-button glass" id="scene-button"><span class="scene-thumb" id="scene-thumb"></span><span><small>当前场景</small><strong id="scene-name">日光影棚</strong></span><i data-icon="chevron-right"></i></button>
+    </aside>
+    <div class="mobile-bar"><button id="mobile-category" class="glass"><i data-icon="layers"></i><span>服装造型</span><i data-icon="chevron-down"></i></button></div>
+    <section class="inspector glass" id="inspector" aria-label="资产面板">
+      <div id="asset-view">
+      <div class="inspector-head">
+        <div class="eyebrow"><span class="lime-line"></span>ASSET LIBRARY</div>
+        <div class="inspector-title"><h2 id="category-title">服装库</h2><span class="total-count" id="asset-count">08</span><button id="favorite-current" class="small-tool" aria-label="收藏当前服装" title="收藏当前服装"><i data-icon="heart"></i></button><button id="tune-current" class="upload-button" hidden><i data-icon="details"></i>细调</button><button id="import-button" class="upload-button" disabled><i data-icon="upload"></i>导入</button><button class="upload-button" id="manage-library" type="button" aria-label="管理此分类">管理</button></div>
+      </div>
+      <div class="filters" id="filters" aria-label="资产筛选"></div>
+      <div class="asset-grid" id="asset-grid"></div>
+      <details id="pieces-disclosure" open><summary>服装部件</summary><div id="wardrobe-pieces"></div></details>
+      </div>
+      <div id="character-panel" hidden></div>
+      <div class="inspector-foot">
+        <div class="mirror-entry"><button id="open-mirror" type="button" disabled><i data-icon="outfit"></i>分件试衣镜</button><button class="selection-summary" id="selection-summary"><span>当前搭配</span><small id="selected-count">3 项素材</small><i data-icon="chevron-right"></i></button></div>
+        <div class="action-row"><button class="ai-button" id="ai-button"><i data-icon="sparkles"></i>生成定装图</button><button class="save-button" id="save-button"><i data-icon="bookmark"></i>保存造型</button></div>
+      </div>
+    </section>
+    <div class="stage-tools glass" aria-label="预览工具">
+      <button id="board-open" type="button" class="view-control" aria-label="打开搭配参考板" aria-controls="reference-board" aria-expanded="false" hidden><i data-icon="layers"></i>参考板</button>
+      <button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销"><i data-icon="undo"></i></button><button id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做"><i data-icon="redo"></i></button>
+      <span class="tool-divider"></span><button id="framing" class="view-control" title="切换全身或半身"><i data-icon="frame"></i><span>全身</span></button>
+      <button id="center-figure" class="view-control" hidden title="将角色移回初始位置">归位</button>
+      <button id="reset-look" title="重置当前搭配" aria-label="重置当前搭配"><i data-icon="reset"></i></button>
+      <span class="tool-divider"></span><button id="focus" aria-label="专注预览" title="专注预览 (F)"><i data-icon="expand"></i></button>
+    </div>
+    <div id="grade-controls"></div>
+    <button class="focus-exit glass" id="focus-exit" hidden><i data-icon="collapse"></i>退出专注预览</button>
+  </main>
+  <footer class="statusbar"><span><i class="online-dot"></i><span id="status-text" role="status">本地工作区已就绪</span></span><span class="preview-type"><i data-icon="eye"></i><span id="preview-type">样片预览</span></span><button id="download-result" hidden><i data-icon="download"></i>试装原图</button><button id="export"><i data-icon="download"></i>导出搭配板</button></footer>
+  <input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+  <div role="status" id="toast" class="toast" hidden></div>
+  <dialog id="studio-dialog" class="studio-dialog"></dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

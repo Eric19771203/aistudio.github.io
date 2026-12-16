@@ -1,0 +1,180 @@
+.ward-pieces {
+  min-width: 0;
+  color: inherit;
+}
+
+.ward-pieces[hidden],
+.ward-hotspots[hidden] {
+  display: none;
+}
+
+.ward-heading,
+.ward-group summary,
+.ward-part,
+.ward-dialog-head,
+.ward-saved-row,
+.ward-pick {
+  display: flex;
+  align-items: center;
+}
+
+.ward-heading {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0 7px;
+}
+
+.ward-heading h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.ward-favorite,
+.ward-remove,
+.ward-add,
+.ward-close {
+  border: 1px solid #ffffff36;
+  border-radius: 6px;
+  background: #ffffff08;
+  color: inherit;
+  cursor: pointer;
+}
+
+.ward-favorite {
+  min-height: 25px;
+  padding: 2px 7px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.ward-favorite[aria-pressed="true"],
+.ward-add[aria-pressed="true"] {
+  border-color: var(--acid, #d6f77a);
+  color: var(--acid, #d6f77a);
+  background: #d6f77a13;
+}
+
+.ward-groups {
+  display: grid;
+  gap: 4px;
+}
+
+.ward-group {
+  min-width: 0;
+  border: 1px solid #ffffff36;
+  border-radius: 7px;
+  background: #ffffff0c;
+}
+
+.ward-group summary {
+  min-height: 29px;
+  gap: 7px;
+  list-style: none;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.ward-group summary::-webkit-details-marker { display: none; }
+.ward-group summary:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.ward-group summary small { color: #c9cdbf; font: 10px Consolas, monospace; }
+.ward-group summary > svg { margin-left: auto; width: 13px; height: 13px; transition: transform .18s; }
+.ward-group[open] summary > svg { transform: rotate(180deg); }
+
+.ward-part {
+  margin: 0 8px;
+  padding: 6px 0;
+  border-top: 1px solid #ffffff1c;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.ward-part > span { flex: 1; }
+.ward-part small { color: #ccd0c5; font-size: 10px; }
+.ward-add { flex: none; width: 25px; height: 24px; font-size: 15px; line-height: 1; }
+.ward-empty { margin: 0; padding: 8px; color: #ccd0c5; font-size: 11px; line-height: 1.6; }
+
+.ward-hotspots {
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ward-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border: 1px solid #ffffffe6;
+  border-radius: 50%;
+  background: #ffffff33;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 0 0 3px #ffffff20, 0 1px 7px #151a1640;
+}
+
+.ward-marker::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.ward-tooltip {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  top: 50%;
+  left: calc(100% + 7px);
+  transform: translateY(-50%);
+  display: none;
+  width: max-content;
+  max-width: 140px;
+  border: 1px solid #ffffff48;
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: #272b25e8;
+  color: #fff;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.ward-marker:is(:hover,:focus-visible) { background: #ffffff73; z-index: 2; }
+.ward-marker:is(:hover,:focus-visible) .ward-tooltip { display: block; }
+.changing .ward-hotspots { visibility: hidden; }
+
+.ward-dialog {
+  width: min(450px, calc(100vw - 30px));
+  max-height: min(70svh, 630px);
+  box-sizing: border-box;
+  padding: 18px;
+  border: 1px solid #62695d;
+  border-radius: 15px;
+  background: #292e27;
+  color: #f3f5ed;
+  box-shadow: 0 22px 75px #14181266;
+  overflow-y: auto;
+}
+
+.ward-dialog::backdrop { background: #141911ad; backdrop-filter: blur(4px); }
+.ward-dialog-head { justify-content: space-between; margin-bottom: 12px; }
+.ward-dialog h2 { margin: 0; font-size: 20px; }
+.ward-close { width: 30px; height: 30px; display: grid; place-items: center; }
+.ward-dialog-body { display: grid; gap: 5px; }
+.ward-saved-row { gap: 7px; padding: 5px 8px; border-radius: 6px; background: #ffffff0a; }
+.ward-pick { flex: 1; min-width: 0; gap: 9px; text-align: left; border-radius: 5px; }
+.ward-pick img { width: 36px; height: 46px; background: #b6baad; border-radius: 4px; object-fit: contain; }
+.ward-saved-info { display: grid; gap: 2px; min-width: 0; }
+.ward-saved-info strong { font-size: 13px; overflow-wrap: anywhere; }
+.ward-saved-info small { color: #c0c7b8; font-size: 10px; }
+.ward-remove { flex: none; padding: 5px 7px; font-size: 10px; }
+
+@media(max-width: 800px) {
+  .ward-marker { width: 22px; height: 22px; }
+  .ward-marker:is(:hover,:focus-visible) .ward-tooltip { display: none; }
+  .ward-group summary { min-height: 33px; }
+}
