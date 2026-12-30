@@ -1,6 +1,6 @@
 import { categories, initialState, seed, loadGallerySamples } from './catalog.js';
 import { icon, decorateIcons } from './icons.js';
-import { importAssets, loadLibrary, loadRender, openLibrary, saveDraft, saveLook, saveRender, isRemoved } from './library.js';
+import { importAssets, loadLibrary, loadRender, openLibrary, saveDraft, saveLook, saveRender, isRemoved, isDemoRecord } from './library.js';
 import { mountReviewWorkbench } from './review.js';
 import { openAiDialog, openModelSettings, modelDialog } from './ai-dialog.js';
 import { openMirror, mirrorForLook, restoreWorn, mirrorImage, mirrorReferences, wornClothingKey, loadMirror, matchedFace, faceRevision, prepareCharacter, withMatchedFace, matchedOutfit, prepareClothing, withOutfit } from './mirror.js';
@@ -15,7 +15,8 @@ const categoryIds = Object.keys(categories);
 const assets = [...seed];
 const looks = [];
 const visibleAssets=()=>assets.filter(a=>!isRemoved('assets',a.id));
-const visibleLooks=()=>looks.filter(a=>!isRemoved('looks',a.id));
+const visibleLooks=()=>looks.filter(a=>!isRemoved('looks',a.id) && !isDemoRecord(a));
+const reviewLooks=()=>looks.filter(a=>!isRemoved('looks',a.id));
 const renders = new Map();
 const history = [];
 const future = [];
@@ -510,17 +511,28 @@ function reviewContext(extra = {}) {
     ui: { node, button, photo, notify },
     notify,
     lookup,
-    looks: () => visibleLooks(),
+    looks: () => reviewLooks(),
     isRemoved: id => isRemoved('looks', id),
     renders,
     dialog: extra.dialog,
     refreshLooks: extra.refreshLooks,
     onLooksAdded(added) {
-      looks.unshift(...added);
+      for (const look of added) {
+        const index = looks.findIndex(item => item.id === look.id);
+        if (index >= 0) looks[index] = look;
+        else looks.unshift(look);
+      }
+      badge('nav-looks', visibleLooks().length);
+    },
+    onLooksRemoved(ids) {
+      for (const id of ids) {
+        const index = looks.findIndex(item => item.id === id);
+        if (index >= 0) looks.splice(index, 1);
+      }
       badge('nav-looks', visibleLooks().length);
     },
     async returnToEdit(item) {
-      const snapshot = item.kind === 'job' ? { ...item.source.snapshot, renderId: item.source.result } : item.state;
+      const snapshot = item.kind === 'job' ? { ...item.state, renderId: item.source.result } : item.state;
       await restoreRender(snapshot);
       activeStep = 'style'; tuneTab = null; filter = '全部';
       change(normalize(snapshot));

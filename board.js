@@ -200,73 +200,102 @@ async function composeStage(width, height, { stageSrc, sceneSrc, resultSrc, char
   return applyCanvasGrade(canvas, grading);
 }
 
-/** Export an approved look with face, outfit and prop reference thumbnails. */
-export async function exportCharacterSheet({
-  approvedSrc, lookName = '已定稿造型', characterName = '角色',
-  faceSrc = null, outfitSrc = null, propSrc = null,
-  faceName = '角色脸', outfitName = '服装', propName = '道具', note = '',
-} = {}) {
-  if (!approvedSrc) throw new Error('请先选定一套定稿造型再导出角色设定。');
-  const width = 1440, margin = 60, gap = 24;
+const checkLabels = { face: '脸部', outfit: '服装', prop: '道具', overall: '整体气质' };
+const checkText = { match: '一致', deviate: '有偏差' };
+
+async function drawOrMissing(ctx, src, name, x, y, w, h) {
+  fill(ctx, well, x, y, w, h);
+  if (!src) {
+    ctx.fillStyle = '#5a6351';
+    ctx.font = `550 22px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('图片缺失', x + w / 2, y + h / 2);
+    ctx.textAlign = 'left';
+    return;
+  }
+  try {
+    await withImage(src, name, image => photo(ctx, image, x + 10, y + 10, w - 20, h - 20));
+  } catch {
+    ctx.fillStyle = '#5a6351';
+    ctx.font = `550 22px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('图片缺失', x + w / 2, y + h / 2);
+    ctx.textAlign = 'left';
+  }
+}
+
+/** Export one review object: portrait hero, references, four checks and notes. Never mix sources. */
+export async function exportCharacterSheet(item = {}) {
+  const previewSrc = item.previewSrc;
+  if (!previewSrc) throw new Error('当前审看对象缺少主图，无法导出。');
+  const approved = item.reviewStatus === 'approved';
+  const width = 1080, margin = 48, gap = 20;
   const usable = width - 2 * margin;
   const canvas = canvasAt(width, 1);
   const ctx = canvas.getContext('2d');
-  ctx.font = `600 48px ${font}`;
-  const titleLines = linesFor(ctx, characterName + ' · ' + lookName, usable);
+  const title = (item.characterName || '角色') + ' · ' + (item.name || '造型');
+  ctx.font = `600 40px ${font}`;
+  const titleLines = linesFor(ctx, title, usable);
   ctx.font = `400 22px ${font}`;
-  const noteLines = String(note || '').split(/\r?\n/).flatMap(paragraph => linesFor(ctx, paragraph, usable));
-  const top = 116 + 62 * titleLines.length;
-  const heroHeight = 820;
-  const stripTop = top + heroHeight + 36;
-  const stripHeight = 280;
-  const noteHeight = noteLines.length ? 48 + noteLines.length * 34 : 0;
-  canvas.height = stripTop + stripHeight + noteHeight + 56;
+  const noteLines = String(item.reviewNote || '').split(/\r?\n/).flatMap(paragraph => linesFor(ctx, paragraph, usable));
+  const top = 112 + 52 * titleLines.length;
+  const heroHeight = 980;
+  const stripTop = top + heroHeight + 28;
+  const stripHeight = 250;
+  const checksTop = stripTop + stripHeight + 28;
+  const checksHeight = 168;
+  const noteHeight = 56 + Math.max(1, noteLines.length) * 32;
+  canvas.height = checksTop + checksHeight + noteHeight + 48;
   fill(ctx, paper, 0, 0, width, canvas.height);
   ctx.textBaseline = 'middle';
-  fill(ctx, lime, margin, 41, 31, 11);
+  fill(ctx, lime, margin, 40, 31, 11);
   ctx.fillStyle = ink;
   ctx.font = `700 21px ${font}`;
-  ctx.fillText('FORME', margin + 45, 46);
+  ctx.fillText('FORME', margin + 45, 45);
   ctx.font = `500 20px ${font}`;
-  ctx.fillText('角色定装设定', margin + 145, 46);
+  ctx.fillText(approved ? '角色定装设定' : '候选审看稿', margin + 145, 45);
   ctx.textAlign = 'right';
-  ctx.fillText('已定稿', width - margin, 46);
+  ctx.fillText(approved ? '已定稿' : '未定稿', width - margin, 45);
   ctx.textAlign = 'left';
-  ctx.font = `600 48px ${font}`;
-  titleLines.forEach((line, index) => ctx.fillText(line, margin, 112 + index * 62));
-  fill(ctx, '#b9bcae', margin, top - 20, usable, 1);
-  fill(ctx, well, margin, top, usable, heroHeight);
-  await withImage(approvedSrc, lookName, image => photo(ctx, image, margin + 18, top + 18, usable - 36, heroHeight - 36));
+  ctx.font = `600 40px ${font}`;
+  titleLines.forEach((line, index) => ctx.fillText(line, margin, 104 + index * 52));
+  fill(ctx, '#b9bcae', margin, top - 18, usable, 1);
+  await drawOrMissing(ctx, previewSrc, item.name || '主图', margin, top, usable, heroHeight);
   const refs = [
-    { src: faceSrc, label: '脸部', name: faceName },
-    { src: outfitSrc, label: '服装', name: outfitName },
-    { src: propSrc, label: '道具', name: propName },
+    { src: item.faceSrc, label: '脸部', name: item.faceName || '未选择' },
+    { src: item.outfitSrc, label: '服装', name: item.outfitName || '未选择' },
+    { src: item.propSrc, label: '道具', name: item.propName || '未选择' },
   ];
   const cell = (usable - gap * 2) / 3;
   for (const [index, ref] of refs.entries()) {
     const x = margin + index * (cell + gap);
     fill(ctx, '#fbfaf4', x, stripTop, cell, stripHeight);
-    fill(ctx, well, x, stripTop, cell, 196);
-    if (ref.src) {
-      try { await withImage(ref.src, ref.name, image => photo(ctx, image, x + 12, stripTop + 12, cell - 24, 172)); }
-      catch { /* Keep the labeled well when a reference image is missing. */ }
-    }
+    await drawOrMissing(ctx, ref.src, ref.name, x, stripTop, cell, 176);
     ctx.fillStyle = '#5a6351';
     ctx.font = `500 18px ${font}`;
-    ctx.fillText(ref.label, x + 16, stripTop + 222);
+    ctx.fillText(ref.label, x + 14, stripTop + 200);
+    ctx.fillStyle = ink;
+    ctx.font = `550 20px ${font}`;
+    ctx.fillText(ref.name, x + 14, stripTop + 228);
+  }
+  fill(ctx, '#fbfaf4', margin, checksTop, usable, checksHeight);
+  ctx.fillStyle = '#5a6351';
+  ctx.font = `650 18px ${font}`;
+  ctx.fillText('分项检查', margin + 18, checksTop + 28);
+  const checks = item.reviewChecks || {};
+  Object.entries(checkLabels).forEach(([key, label], index) => {
+    const col = index % 2, row = Math.floor(index / 2);
     ctx.fillStyle = ink;
     ctx.font = `550 22px ${font}`;
-    ctx.fillText(ref.name || '未选择', x + 16, stripTop + 252);
-  }
-  if (noteLines.length) {
-    const y = stripTop + stripHeight + 28;
-    ctx.fillStyle = '#5a6351';
-    ctx.font = `650 18px ${font}`;
-    ctx.fillText('审看备注', margin, y);
-    ctx.fillStyle = ink;
-    ctx.font = `400 22px ${font}`;
-    noteLines.forEach((line, index) => ctx.fillText(line, margin, y + 36 + index * 34));
-  }
+    ctx.fillText(label + ' · ' + (checkText[checks[key]] || '未标记'), margin + 18 + col * (usable / 2), checksTop + 72 + row * 40);
+  });
+  const noteTop = checksTop + checksHeight + 24;
+  ctx.fillStyle = '#5a6351';
+  ctx.font = `650 18px ${font}`;
+  ctx.fillText('审看备注', margin, noteTop);
+  ctx.fillStyle = ink;
+  ctx.font = `400 22px ${font}`;
+  (noteLines.length ? noteLines : ['（无备注）']).forEach((line, index) => ctx.fillText(line, margin, noteTop + 34 + index * 32));
   return png(canvas);
 }
 

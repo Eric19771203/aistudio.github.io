@@ -62,6 +62,18 @@ async function writeStore(name, entries) {
   });
 }
 
+async function deleteStore(name, id) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(name, "readwrite");
+    transaction.objectStore(name).delete(id);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+export const isDemoRecord = item => item?.demo === true || String(item?.id || "").startsWith("demo-");
+
 // URLs live only for this document. Persistent records keep Blobs and stable IDs.
 function urlFor(id, blob) {
   if (!blob) return "";
@@ -92,7 +104,8 @@ export function normalizeLookReview(look) {
 }
 
 function runtimeLook({ thumbnailBlob, ...look }) {
-  return { ...look, ...normalizeLookReview(look), thumbnail: urlFor(look.id, thumbnailBlob) };
+  const characterId = look.characterId || look.state?.slots?.face || null;
+  return { ...look, ...normalizeLookReview(look), characterId, thumbnail: urlFor(look.id, thumbnailBlob) };
 }
 
 export async function loadLibrary() {
@@ -156,6 +169,12 @@ export async function importAssets(files, category) {
   return entries.map(runtimeAsset);
 }
 
+function forgetUrl(id) {
+  if (!imageUrls.has(id)) return;
+  URL.revokeObjectURL(imageUrls.get(id));
+  imageUrls.delete(id);
+}
+
 export function writeSetting(id, value) { return writeStore("settings", [{ id, value }]); }
 export async function readSetting(id) { return (await readStore("settings", id))?.value; }
 export async function listSettings(prefix) {
@@ -176,8 +195,10 @@ export async function saveLook(name, state, thumbnailBlob = null, extra = {}) {
   const look = {
     id: extra.id || `look-${crypto.randomUUID()}`, name: name.trim(), state: structuredClone(state),
     thumbnailBlob, createdAt: extra.createdAt || Date.now(),
+    characterId: extra.characterId || state?.slots?.face || `char-${crypto.randomUUID()}`,
     ...normalizeLookReview(extra),
   };
+  forgetUrl(look.id);
   await writeStore("looks", [look]);
   return runtimeLook(look);
 }
@@ -186,18 +207,50 @@ export async function updateLookReview(id, patch) {
   const look = await readStore("looks", id);
   if (!look) throw new Error("找不到这套造型。");
   const next = { ...look, ...normalizeLookReview({ ...look, ...patch }) };
+  if (patch.characterId) next.characterId = patch.characterId;
   await writeStore("looks", [next]);
   return runtimeLook(next);
 }
 
+export function deleteLook(id) { return deleteStore("looks", id); }
+export function deleteRender(id) { return deleteStore("renders", id); }
+export function deleteSetting(id) { return deleteStore("settings", id); }
+
 export async function readLookRecord(id) {
   return readStore("looks", id);
+}
+
+export async function listLookRecords() {
+  return readStore("looks");
+}
+
+/** Write looks, fitting jobs and sheet pointers in one IndexedDB transaction. */
+export async function commitReviewWrites({ lookRecords = [], settingRecords = [], deleteSettingIds = [] } = {}) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(["looks", "settings"], "readwrite");
+    const looks = transaction.objectStore("looks");
+    const settings = transaction.objectStore("settings");
+    try {
+      for (const record of lookRecords) looks.put(record);
+      for (const record of settingRecords) settings.put(record);
+      for (const id of deleteSettingIds) settings.delete(id);
+    } catch (error) {
+      transaction.abort();
+      reject(error);
+      return;
+    }
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
 }
 
 export async function saveRender(blob, id = `render-${crypto.randomUUID()}`) {
   if (!(blob instanceof Blob) || !blob.size || !blob.type.startsWith("image/")) {
     throw new Error("生成结果缺少有效的图片。");
   }
+  forgetUrl(id);
   await writeStore("renders", [{ id, blob }]);
   return { id, src: urlFor(id, blob) };
 }
@@ -306,7 +359,7 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
     status.classList.toggle("lib-error", error);
   }
   function render() {
-    const visible = records.filter(item=>isRemoved(mode,item.id)===trashMode).filter(item=>!isAssets || (
+    const visible = records.filter(item=>isRemoved(mode,item.id)===trashMode).filter(item=>isAssets || !isDemoRecord(item)).filter(item=>!isAssets || (
       (selectedCategory === "all" || item.category === selectedCategory)
       && (source.value !== "local" || item.local || item.source === "local")
     ));
