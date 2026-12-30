@@ -1,4 +1,4 @@
-import { inspectImage, listSettings, writeSetting, loadRender } from './library.js';
+import { inspectImage, listSettings, writeSetting, loadRender, deleteSetting } from './library.js';
 import { encodeReference, providerRequest } from './provider-ui.js';
 
 const sites = {
@@ -8,6 +8,13 @@ const sites = {
 };
 const nameOf = (j) => j.provider?.name || sites[j.route]?.[0] || '试装';
 const persist = (j) => writeSetting('fitting-job:' + j.id, j);
+export const persistFittingJob = persist;
+export async function listFittingJobs() {
+  return recent();
+}
+export async function deleteFittingJob(id) {
+  return deleteSetting('fitting-job:' + id);
+}
 export const stableJSON = (value) =>
   JSON.stringify(value, (_, v) =>
     v && typeof v === 'object' && !Array.isArray(v)
@@ -199,7 +206,7 @@ async function showJob(job, context) {
   }
 }
 export async function openJobHistory(context) {
-  const jobs = await recent();
+  const jobs = (await recent()).filter(job => !(job.demo === true || String(job.id || '').startsWith('demo-')));
   const dialog = context.dialog('定装任务', '<p role="status" class="comfy-status"></p>');
   status(dialog, jobs.length ? '选择任务查看或导回成图。' : '生成定装图后，可在此查看对应搭配和结果。');
   for (const j of jobs)

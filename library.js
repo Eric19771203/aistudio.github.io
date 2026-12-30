@@ -62,6 +62,18 @@ async function writeStore(name, entries) {
   });
 }
 
+async function deleteStore(name, id) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(name, "readwrite");
+    transaction.objectStore(name).delete(id);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+export const isDemoRecord = item => item?.demo === true || String(item?.id || "").startsWith("demo-");
+
 // URLs live only for this document. Persistent records keep Blobs and stable IDs.
 function urlFor(id, blob) {
   if (!blob) return "";
@@ -73,8 +85,27 @@ function runtimeAsset({ blob, ...asset }) {
   return { ...asset, src: urlFor(asset.id, blob), source: "local", local: true };
 }
 
+const reviewStatuses = new Set(["pending", "rework", "approved"]);
+const reviewParts = ["face", "outfit", "prop", "overall"];
+
+/** Old saved looks have no review fields; treat them as 待审 without rewriting storage. */
+export function normalizeLookReview(look) {
+  const checks = {};
+  for (const part of reviewParts) {
+    const value = look?.reviewChecks?.[part];
+    checks[part] = value === "match" || value === "deviate" ? value : null;
+  }
+  return {
+    reviewStatus: reviewStatuses.has(look?.reviewStatus) ? look.reviewStatus : "pending",
+    reviewChecks: checks,
+    reviewNote: typeof look?.reviewNote === "string" ? look.reviewNote.slice(0, 800) : "",
+    demo: look?.demo === true,
+  };
+}
+
 function runtimeLook({ thumbnailBlob, ...look }) {
-  return { ...look, thumbnail: urlFor(look.id, thumbnailBlob) };
+  const characterId = look.characterId || look.state?.slots?.face || null;
+  return { ...look, ...normalizeLookReview(look), characterId, thumbnail: urlFor(look.id, thumbnailBlob) };
 }
 
 export async function loadLibrary() {
@@ -138,6 +169,12 @@ export async function importAssets(files, category) {
   return entries.map(runtimeAsset);
 }
 
+function forgetUrl(id) {
+  if (!imageUrls.has(id)) return;
+  URL.revokeObjectURL(imageUrls.get(id));
+  imageUrls.delete(id);
+}
+
 export function writeSetting(id, value) { return writeStore("settings", [{ id, value }]); }
 export async function readSetting(id) { return (await readStore("settings", id))?.value; }
 export async function listSettings(prefix) {
@@ -153,20 +190,67 @@ export function saveDraft(state) {
   return writeStore("settings", [{ id: "draft", state: structuredClone(state) }]);
 }
 
-export async function saveLook(name, state, thumbnailBlob = null) {
+export async function saveLook(name, state, thumbnailBlob = null, extra = {}) {
   if (!name?.trim()) throw new Error("请填写造型名称。");
   const look = {
-    id: `look-${crypto.randomUUID()}`, name: name.trim(), state: structuredClone(state),
-    thumbnailBlob, createdAt: Date.now(),
+    id: extra.id || `look-${crypto.randomUUID()}`, name: name.trim(), state: structuredClone(state),
+    thumbnailBlob, createdAt: extra.createdAt || Date.now(),
+    characterId: extra.characterId || state?.slots?.face || `char-${crypto.randomUUID()}`,
+    ...normalizeLookReview(extra),
   };
+  forgetUrl(look.id);
   await writeStore("looks", [look]);
   return runtimeLook(look);
+}
+
+export async function updateLookReview(id, patch) {
+  const look = await readStore("looks", id);
+  if (!look) throw new Error("找不到这套造型。");
+  const next = { ...look, ...normalizeLookReview({ ...look, ...patch }) };
+  if (patch.characterId) next.characterId = patch.characterId;
+  await writeStore("looks", [next]);
+  return runtimeLook(next);
+}
+
+export function deleteLook(id) { return deleteStore("looks", id); }
+export function deleteRender(id) { return deleteStore("renders", id); }
+export function deleteSetting(id) { return deleteStore("settings", id); }
+
+export async function readLookRecord(id) {
+  return readStore("looks", id);
+}
+
+export async function listLookRecords() {
+  return readStore("looks");
+}
+
+/** Write looks, fitting jobs and sheet pointers in one IndexedDB transaction. */
+export async function commitReviewWrites({ lookRecords = [], settingRecords = [], deleteSettingIds = [] } = {}) {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(["looks", "settings"], "readwrite");
+    const looks = transaction.objectStore("looks");
+    const settings = transaction.objectStore("settings");
+    try {
+      for (const record of lookRecords) looks.put(record);
+      for (const record of settingRecords) settings.put(record);
+      for (const id of deleteSettingIds) settings.delete(id);
+    } catch (error) {
+      transaction.abort();
+      reject(error);
+      return;
+    }
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
 }
 
 export async function saveRender(blob, id = `render-${crypto.randomUUID()}`) {
   if (!(blob instanceof Blob) || !blob.size || !blob.type.startsWith("image/")) {
     throw new Error("生成结果缺少有效的图片。");
   }
+  forgetUrl(id);
   await writeStore("renders", [{ id, blob }]);
   return { id, src: urlFor(id, blob) };
 }
@@ -198,7 +282,7 @@ function icon(name) {
   return node;
 }
 
-export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, onImport, onPrepare, facePortrait, initialCategory='all', onLibraryChange }) {
+export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, onImport, onPrepare, facePortrait, initialCategory='all', onLibraryChange, initialTab='list', mountReview }) {
   const isAssets = mode === "assets";
   const dialog = element("dialog", "lib-dialog");
   const view = element("section", "lib-shell");
@@ -214,6 +298,17 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
   close.append(icon("close"));
   close.onclick = () => dialog.close();
   header.append(titles, close);
+  const lookTabs = element("div", "lib-filters lib-look-tabs");
+  lookTabs.setAttribute("role", "tablist");
+  lookTabs.setAttribute("aria-label", "造型册分页");
+  const listTab = element("button", "lib-filter", "造型列表");
+  const reviewTab = element("button", "lib-filter", "定装审看");
+  listTab.type = reviewTab.type = "button";
+  listTab.setAttribute("role", "tab");
+  reviewTab.setAttribute("role", "tab");
+  lookTabs.append(listTab, reviewTab);
+  const reviewHost = element("div", "review-host");
+  reviewHost.hidden = true;
   const controls = element("div", "lib-controls");
   const filters = element("div", "lib-filters");
   filters.setAttribute("role", "group");
@@ -247,6 +342,7 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
   const grid = element("div", "lib-grid");
   const actions = element("div", "lib-actions");
   let records = [...(isAssets ? assets : looks)];
+  const syncLooks = () => { if (!isAssets) records = [...looks]; };
   let selectedCategory = initialCategory;
   let trashMode=false;
   const trash=element('button','lib-secondary','回收站');
@@ -263,7 +359,7 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
     status.classList.toggle("lib-error", error);
   }
   function render() {
-    const visible = records.filter(item=>isRemoved(mode,item.id)===trashMode).filter(item=>!isAssets || (
+    const visible = records.filter(item=>isRemoved(mode,item.id)===trashMode).filter(item=>isAssets || !isDemoRecord(item)).filter(item=>!isAssets || (
       (selectedCategory === "all" || item.category === selectedCategory)
       && (source.value !== "local" || item.local || item.source === "local")
     ));
@@ -385,12 +481,32 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
   }
   view.append(header);
   if (isAssets) view.append(controls, importArea);
+  if (!isAssets && mountReview) view.append(lookTabs);
   view.append(status, grid);
+  if (!isAssets && mountReview) view.append(reviewHost);
   dialog.append(view);
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   document.body.append(dialog);
-  render();
+  function showLookTab(tab) {
+    const reviewing = tab === "review";
+    listTab.setAttribute("aria-pressed", String(!reviewing));
+    reviewTab.setAttribute("aria-pressed", String(reviewing));
+    listTab.setAttribute("aria-selected", String(!reviewing));
+    reviewTab.setAttribute("aria-selected", String(reviewing));
+    status.hidden = reviewing;
+    grid.hidden = reviewing;
+    trash.hidden = reviewing;
+    reviewHost.hidden = !reviewing;
+    dialog.classList.toggle("lib-dialog-review", reviewing);
+    if (reviewing) mountReview(reviewHost, { dialog, showList: () => showLookTab("list"), refreshLooks: () => { syncLooks(); render(); } });
+    else render();
+  }
+  if (!isAssets && mountReview) {
+    listTab.onclick = () => showLookTab("list");
+    reviewTab.onclick = () => showLookTab("review");
+    showLookTab(initialTab === "review" ? "review" : "list");
+  } else render();
   dialog.showModal();
   return dialog;
 }

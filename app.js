@@ -1,6 +1,7 @@
 import { categories, initialState, seed, loadGallerySamples } from './catalog.js';
 import { icon, decorateIcons } from './icons.js';
-import { importAssets, loadLibrary, loadRender, openLibrary, saveDraft, saveLook, saveRender, isRemoved } from './library.js';
+import { importAssets, loadLibrary, loadRender, openLibrary, saveDraft, saveLook, saveRender, isRemoved, isDemoRecord } from './library.js';
+import { mountReviewWorkbench } from './review.js';
 import { openAiDialog, openModelSettings, modelDialog } from './ai-dialog.js';
 import { openMirror, mirrorForLook, restoreWorn, mirrorImage, mirrorReferences, wornClothingKey, loadMirror, matchedFace, faceRevision, prepareCharacter, withMatchedFace, matchedOutfit, prepareClothing, withOutfit } from './mirror.js';
 import { openJobHistory, stableJSON } from './fitting-jobs.js';
@@ -14,7 +15,8 @@ const categoryIds = Object.keys(categories);
 const assets = [...seed];
 const looks = [];
 const visibleAssets=()=>assets.filter(a=>!isRemoved('assets',a.id));
-const visibleLooks=()=>looks.filter(a=>!isRemoved('looks',a.id));
+const visibleLooks=()=>looks.filter(a=>!isRemoved('looks',a.id) && !isDemoRecord(a));
+const reviewLooks=()=>looks.filter(a=>!isRemoved('looks',a.id));
 const renders = new Map();
 const history = [];
 const future = [];
@@ -504,10 +506,47 @@ async function addFiles(files, category) {
   drawInspector();
   return added;
 }
-function browse(mode,initialCategory='all') {
-  openLibrary({ mode, assets: [...assets], looks: [...looks], initialCategory, onLibraryChange:render, onImport: addFiles,
+function reviewContext(extra = {}) {
+  return {
+    ui: { node, button, photo, notify },
+    notify,
+    lookup,
+    looks: () => reviewLooks(),
+    isRemoved: id => isRemoved('looks', id),
+    renders,
+    dialog: extra.dialog,
+    refreshLooks: extra.refreshLooks,
+    onLooksAdded(added) {
+      for (const look of added) {
+        const index = looks.findIndex(item => item.id === look.id);
+        if (index >= 0) looks[index] = look;
+        else looks.unshift(look);
+      }
+      badge('nav-looks', visibleLooks().length);
+    },
+    onLooksRemoved(ids) {
+      for (const id of ids) {
+        const index = looks.findIndex(item => item.id === id);
+        if (index >= 0) looks.splice(index, 1);
+      }
+      badge('nav-looks', visibleLooks().length);
+    },
+    async returnToEdit(item) {
+      const snapshot = item.kind === 'job' ? { ...item.state, renderId: item.source.result } : item.state;
+      await restoreRender(snapshot);
+      activeStep = 'style'; tuneTab = null; filter = '全部';
+      change(normalize(snapshot));
+      render();
+      notify('已载入「' + item.name + '」，可继续修改');
+      if (snapshot?.mirror) byId('open-mirror').click();
+    },
+  };
+}
+function browse(mode,initialCategory='all', initialTab='list') {
+  openLibrary({ mode, assets: [...assets], looks, initialCategory, initialTab, onLibraryChange:render, onImport: addFiles,
     facePortrait: id => matchedFace(id)?.portraitSrc,
     onPrepare: asset => asset.category === 'face' ? matchAndChoose(asset) : editMirror(asset),
+    mountReview: mode === 'looks' ? (host, extra) => mountReviewWorkbench(host, reviewContext(extra)) : undefined,
     onApplyAsset(asset) { filter = '全部'; return choose(asset); },
     async onApplyLook(look) {
       await restoreRender(look.state);
@@ -942,6 +981,12 @@ async function start() {
   render();
   bind();
   function openLinkedTool(){
+    if (location.hash === '#review') {
+      window.history.replaceState(null,'',location.pathname+location.search);
+      document.querySelector('.lib-dialog[open]')?.close();
+      browse('looks', 'all', 'review');
+      return;
+    }
     const tool={'#models':'nav-models','#mirror':'open-mirror'}[location.hash];
     if(!tool)return;
     window.history.replaceState(null,'',location.pathname+location.search);
