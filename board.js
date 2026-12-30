@@ -200,6 +200,76 @@ async function composeStage(width, height, { stageSrc, sceneSrc, resultSrc, char
   return applyCanvasGrade(canvas, grading);
 }
 
+/** Export an approved look with face, outfit and prop reference thumbnails. */
+export async function exportCharacterSheet({
+  approvedSrc, lookName = '已定稿造型', characterName = '角色',
+  faceSrc = null, outfitSrc = null, propSrc = null,
+  faceName = '角色脸', outfitName = '服装', propName = '道具', note = '',
+} = {}) {
+  if (!approvedSrc) throw new Error('请先选定一套定稿造型再导出角色设定。');
+  const width = 1440, margin = 60, gap = 24;
+  const usable = width - 2 * margin;
+  const canvas = canvasAt(width, 1);
+  const ctx = canvas.getContext('2d');
+  ctx.font = `600 48px ${font}`;
+  const titleLines = linesFor(ctx, characterName + ' · ' + lookName, usable);
+  ctx.font = `400 22px ${font}`;
+  const noteLines = String(note || '').split(/\r?\n/).flatMap(paragraph => linesFor(ctx, paragraph, usable));
+  const top = 116 + 62 * titleLines.length;
+  const heroHeight = 820;
+  const stripTop = top + heroHeight + 36;
+  const stripHeight = 280;
+  const noteHeight = noteLines.length ? 48 + noteLines.length * 34 : 0;
+  canvas.height = stripTop + stripHeight + noteHeight + 56;
+  fill(ctx, paper, 0, 0, width, canvas.height);
+  ctx.textBaseline = 'middle';
+  fill(ctx, lime, margin, 41, 31, 11);
+  ctx.fillStyle = ink;
+  ctx.font = `700 21px ${font}`;
+  ctx.fillText('FORME', margin + 45, 46);
+  ctx.font = `500 20px ${font}`;
+  ctx.fillText('角色定装设定', margin + 145, 46);
+  ctx.textAlign = 'right';
+  ctx.fillText('已定稿', width - margin, 46);
+  ctx.textAlign = 'left';
+  ctx.font = `600 48px ${font}`;
+  titleLines.forEach((line, index) => ctx.fillText(line, margin, 112 + index * 62));
+  fill(ctx, '#b9bcae', margin, top - 20, usable, 1);
+  fill(ctx, well, margin, top, usable, heroHeight);
+  await withImage(approvedSrc, lookName, image => photo(ctx, image, margin + 18, top + 18, usable - 36, heroHeight - 36));
+  const refs = [
+    { src: faceSrc, label: '脸部', name: faceName },
+    { src: outfitSrc, label: '服装', name: outfitName },
+    { src: propSrc, label: '道具', name: propName },
+  ];
+  const cell = (usable - gap * 2) / 3;
+  for (const [index, ref] of refs.entries()) {
+    const x = margin + index * (cell + gap);
+    fill(ctx, '#fbfaf4', x, stripTop, cell, stripHeight);
+    fill(ctx, well, x, stripTop, cell, 196);
+    if (ref.src) {
+      try { await withImage(ref.src, ref.name, image => photo(ctx, image, x + 12, stripTop + 12, cell - 24, 172)); }
+      catch { /* Keep the labeled well when a reference image is missing. */ }
+    }
+    ctx.fillStyle = '#5a6351';
+    ctx.font = `500 18px ${font}`;
+    ctx.fillText(ref.label, x + 16, stripTop + 222);
+    ctx.fillStyle = ink;
+    ctx.font = `550 22px ${font}`;
+    ctx.fillText(ref.name || '未选择', x + 16, stripTop + 252);
+  }
+  if (noteLines.length) {
+    const y = stripTop + stripHeight + 28;
+    ctx.fillStyle = '#5a6351';
+    ctx.font = `650 18px ${font}`;
+    ctx.fillText('审看备注', margin, y);
+    ctx.fillStyle = ink;
+    ctx.font = `400 22px ${font}`;
+    noteLines.forEach((line, index) => ctx.fillText(line, margin, y + 36 + index * 34));
+  }
+  return png(canvas);
+}
+
 export async function exportStage(options = {}) {
   return png(await composeStage(3840, 2160, options));
 }

@@ -8,6 +8,10 @@ const sites = {
 };
 const nameOf = (j) => j.provider?.name || sites[j.route]?.[0] || '试装';
 const persist = (j) => writeSetting('fitting-job:' + j.id, j);
+export const persistFittingJob = persist;
+export async function listFittingJobs() {
+  return recent();
+}
 export const stableJSON = (value) =>
   JSON.stringify(value, (_, v) =>
     v && typeof v === 'object' && !Array.isArray(v)

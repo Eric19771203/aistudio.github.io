@@ -73,8 +73,26 @@ function runtimeAsset({ blob, ...asset }) {
   return { ...asset, src: urlFor(asset.id, blob), source: "local", local: true };
 }
 
+const reviewStatuses = new Set(["pending", "rework", "approved"]);
+const reviewParts = ["face", "outfit", "prop", "overall"];
+
+/** Old saved looks have no review fields; treat them as 待审 without rewriting storage. */
+export function normalizeLookReview(look) {
+  const checks = {};
+  for (const part of reviewParts) {
+    const value = look?.reviewChecks?.[part];
+    checks[part] = value === "match" || value === "deviate" ? value : null;
+  }
+  return {
+    reviewStatus: reviewStatuses.has(look?.reviewStatus) ? look.reviewStatus : "pending",
+    reviewChecks: checks,
+    reviewNote: typeof look?.reviewNote === "string" ? look.reviewNote.slice(0, 800) : "",
+    demo: look?.demo === true,
+  };
+}
+
 function runtimeLook({ thumbnailBlob, ...look }) {
-  return { ...look, thumbnail: urlFor(look.id, thumbnailBlob) };
+  return { ...look, ...normalizeLookReview(look), thumbnail: urlFor(look.id, thumbnailBlob) };
 }
 
 export async function loadLibrary() {
@@ -153,14 +171,27 @@ export function saveDraft(state) {
   return writeStore("settings", [{ id: "draft", state: structuredClone(state) }]);
 }
 
-export async function saveLook(name, state, thumbnailBlob = null) {
+export async function saveLook(name, state, thumbnailBlob = null, extra = {}) {
   if (!name?.trim()) throw new Error("请填写造型名称。");
   const look = {
-    id: `look-${crypto.randomUUID()}`, name: name.trim(), state: structuredClone(state),
-    thumbnailBlob, createdAt: Date.now(),
+    id: extra.id || `look-${crypto.randomUUID()}`, name: name.trim(), state: structuredClone(state),
+    thumbnailBlob, createdAt: extra.createdAt || Date.now(),
+    ...normalizeLookReview(extra),
   };
   await writeStore("looks", [look]);
   return runtimeLook(look);
+}
+
+export async function updateLookReview(id, patch) {
+  const look = await readStore("looks", id);
+  if (!look) throw new Error("找不到这套造型。");
+  const next = { ...look, ...normalizeLookReview({ ...look, ...patch }) };
+  await writeStore("looks", [next]);
+  return runtimeLook(next);
+}
+
+export async function readLookRecord(id) {
+  return readStore("looks", id);
 }
 
 export async function saveRender(blob, id = `render-${crypto.randomUUID()}`) {
@@ -198,7 +229,7 @@ function icon(name) {
   return node;
 }
 
-export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, onImport, onPrepare, facePortrait, initialCategory='all', onLibraryChange }) {
+export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, onImport, onPrepare, facePortrait, initialCategory='all', onLibraryChange, initialTab='list', mountReview }) {
   const isAssets = mode === "assets";
   const dialog = element("dialog", "lib-dialog");
   const view = element("section", "lib-shell");
@@ -214,6 +245,17 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
   close.append(icon("close"));
   close.onclick = () => dialog.close();
   header.append(titles, close);
+  const lookTabs = element("div", "lib-filters lib-look-tabs");
+  lookTabs.setAttribute("role", "tablist");
+  lookTabs.setAttribute("aria-label", "造型册分页");
+  const listTab = element("button", "lib-filter", "造型列表");
+  const reviewTab = element("button", "lib-filter", "定装审看");
+  listTab.type = reviewTab.type = "button";
+  listTab.setAttribute("role", "tab");
+  reviewTab.setAttribute("role", "tab");
+  lookTabs.append(listTab, reviewTab);
+  const reviewHost = element("div", "review-host");
+  reviewHost.hidden = true;
   const controls = element("div", "lib-controls");
   const filters = element("div", "lib-filters");
   filters.setAttribute("role", "group");
@@ -247,6 +289,7 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
   const grid = element("div", "lib-grid");
   const actions = element("div", "lib-actions");
   let records = [...(isAssets ? assets : looks)];
+  const syncLooks = () => { if (!isAssets) records = [...looks]; };
   let selectedCategory = initialCategory;
   let trashMode=false;
   const trash=element('button','lib-secondary','回收站');
@@ -385,12 +428,32 @@ export function openLibrary({ mode, assets, looks, onApplyAsset, onApplyLook, on
   }
   view.append(header);
   if (isAssets) view.append(controls, importArea);
+  if (!isAssets && mountReview) view.append(lookTabs);
   view.append(status, grid);
+  if (!isAssets && mountReview) view.append(reviewHost);
   dialog.append(view);
   dialog.addEventListener("close", () => dialog.remove(), { once: true });
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   document.body.append(dialog);
-  render();
+  function showLookTab(tab) {
+    const reviewing = tab === "review";
+    listTab.setAttribute("aria-pressed", String(!reviewing));
+    reviewTab.setAttribute("aria-pressed", String(reviewing));
+    listTab.setAttribute("aria-selected", String(!reviewing));
+    reviewTab.setAttribute("aria-selected", String(reviewing));
+    status.hidden = reviewing;
+    grid.hidden = reviewing;
+    trash.hidden = reviewing;
+    reviewHost.hidden = !reviewing;
+    dialog.classList.toggle("lib-dialog-review", reviewing);
+    if (reviewing) mountReview(reviewHost, { dialog, showList: () => showLookTab("list"), refreshLooks: () => { syncLooks(); render(); } });
+    else render();
+  }
+  if (!isAssets && mountReview) {
+    listTab.onclick = () => showLookTab("list");
+    reviewTab.onclick = () => showLookTab("review");
+    showLookTab(initialTab === "review" ? "review" : "list");
+  } else render();
   dialog.showModal();
   return dialog;
 }

@@ -1,3 +1,9 @@
+.lib-dialog.lib-dialog-review {
+  width: min(1180px, calc(100vw - 32px));
+  max-height: calc(100dvh - 16px);
+}
+.lib-look-tabs { margin-top: -4px; }
+.review-host { min-height: 280px; }
 .lib-dialog {
   --lib-fg: #f1f2ed;
   --lib-muted: #a8ada3;
