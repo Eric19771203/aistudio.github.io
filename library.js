@@ -138,6 +138,12 @@ export async function importAssets(files, category) {
   return entries.map(runtimeAsset);
 }
 
+export async function saveCapturedReference(blob, name = "3D 参考图") {
+  if (!(blob instanceof Blob) || !blob.size) throw new Error("截取结果缺少有效的图片。");
+  const file = new File([blob], (name || "3D 参考图") + ".png", { type: blob.type || "image/png" });
+  return importAssets([file], "pose");
+}
+
 export function writeSetting(id, value) { return writeStore("settings", [{ id, value }]); }
 export async function readSetting(id) { return (await readStore("settings", id))?.value; }
 export async function listSettings(prefix) {
