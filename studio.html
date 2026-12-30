@@ -12,6 +12,13 @@
   <link rel="stylesheet" href="./wardrobe.css">
   <link rel="stylesheet" href="./grading.css">
   <link rel="stylesheet" href="./mirror.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.min.js"
+    }
+  }
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +30,7 @@
     </nav>
     <nav class="studio-actions" aria-label="工作室工具">
       <button id="nav-models">模型设置</button>
+      <button id="nav-3d">3D 预览</button>
       <button id="nav-assets" aria-label="素材库" title="素材库" disabled><i data-icon="layers"></i></button>
       <button id="nav-list" aria-label="备装清单" title="备装清单"><i data-icon="bag"></i><small hidden></small></button>
       <button id="nav-favorites" aria-label="收藏夹" title="收藏夹"><i data-icon="heart"></i><small hidden></small></button>

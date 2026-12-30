@@ -1565,7 +1565,7 @@ h1,h2,p {
   color: #fff;
 }
 .studio-actions button:hover, .profile-tools button:hover, .small-tool:hover { background: #464947; }
-.studio-actions #nav-models { width: auto; padding-inline: 9px; border-radius: 18px; font-size: 12px; white-space: nowrap; }
+.studio-actions #nav-models, .studio-actions #nav-3d { width: auto; padding-inline: 9px; border-radius: 18px; font-size: 12px; white-space: nowrap; }
 @media(max-width:390px) {
   .topbar .studio-actions { gap: 3px; }
   .topbar .studio-actions button { width: 24px; }
@@ -1574,7 +1574,7 @@ h1,h2,p {
 @media(max-width:350px) {
   .topbar .brand strong { font-size: 18px; }
   .topbar .brand img { width: 19px; }
-  .studio-actions #nav-models { padding-inline: 5px; }
+  .studio-actions #nav-models, .studio-actions #nav-3d { padding-inline: 5px; }
 }
 .studio-actions small, .card-heart {
   position: absolute;
@@ -1798,4 +1798,85 @@ h1,h2,p {
   .stage-tools { margin-bottom: 5px; }
   #grade-controls { position: absolute; right: 10px; top: 48px; }
   .workspace.focus-mode { height: calc(100svh - 120px); }
+}
+
+.scene3d-dialog {
+  padding: 0;
+  width: min(1120px, calc(100vw - 24px));
+  max-height: 94svh;
+  border: 1px solid rgb(255 255 255/.22);
+  border-radius: 14px;
+  background: linear-gradient(124deg,rgb(45 49 43/.94),rgb(33 37 32/.92));
+  color: #f7f8f2;
+  box-shadow: 0 20px 65px #12160f66;
+}
+.scene3d-dialog::backdrop {
+  background: #11170fc2;
+  backdrop-filter: blur(5px);
+}
+.scene3d-shell { display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; min-height: min(82svh, 760px); }
+.scene3d-head, .scene3d-toolbar, .scene3d-hint, .scene3d-turnaround-head, .scene3d-capture-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scene3d-head { justify-content: space-between; padding: 16px 18px 8px; }
+.scene3d-kicker { margin: 0; font: 10px/1.4 monospace; letter-spacing: .14em; color: #c6d59a; }
+.scene3d-head h2 { margin: 0; font-size: 22px; letter-spacing: -.5px; }
+.scene3d-icon {
+  width: 31px; height: 31px; border-radius: 6px; background: #ffffff0d; display: grid; place-items: center;
+}
+.scene3d-toolbar { flex-wrap: wrap; padding: 0 18px 12px; }
+.scene3d-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.scene3d-chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 11px;
+  background: #ffffff0d;
+  color: #f7f8f2;
+  font-size: 12px;
+}
+.scene3d-chip[aria-pressed="true"], .scene3d-accent {
+  background: var(--acid);
+  color: #25301b;
+  border-color: transparent;
+  font-weight: 650;
+}
+.scene3d-stage {
+  position: relative;
+  min-height: 420px;
+  margin: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1a1d19;
+}
+.scene3d-viewport, .scene3d-canvas { width: 100%; height: 100%; min-height: 420px; display: block; }
+.scene3d-status {
+  position: absolute; inset: auto 12px 12px 12px; margin: 0;
+  padding: 8px 10px; border-radius: 8px; background: #181b18cc; color: var(--muted); font-size: 12px;
+}
+.scene3d-turnaround {
+  position: absolute; inset: 12px;
+  display: grid; grid-template-rows: auto minmax(0,1fr); gap: 8px;
+  padding: 10px; border-radius: 12px;
+  background: linear-gradient(124deg,rgb(45 49 43/.94),rgb(33 37 32/.92));
+  border: 1px solid rgb(255 255 255/.22);
+}
+.scene3d-turnaround img { width: 100%; height: 100%; object-fit: contain; background: #141714; border-radius: 8px; }
+.scene3d-hint { margin: 0; padding: 10px 18px 14px; color: var(--muted); font-size: 12px; }
+.scene3d-capture {
+  padding: 0; border: 1px solid #646b5c; border-radius: 14px; background: #292e27; color: #f3f5ed;
+  width: min(420px, calc(100vw - 32px));
+}
+.scene3d-capture::backdrop { background: #11170fcc; }
+.scene3d-capture-box { display: grid; gap: 12px; padding: 18px; }
+.scene3d-capture-box h3 { margin: 0; }
+.scene3d-capture-box img { width: 100%; border-radius: 10px; background: #1a1d19; }
+.scene3d-capture-actions { justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 800px) {
+  .scene3d-dialog { width: calc(100vw - 12px); max-height: 96svh; }
+  .scene3d-shell { min-height: 88svh; }
+  .scene3d-stage, .scene3d-viewport, .scene3d-canvas { min-height: 52svh; }
+  .scene3d-turnaround { inset: 10px; }
 }

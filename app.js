@@ -1,6 +1,6 @@
 import { categories, initialState, seed, loadGallerySamples } from './catalog.js';
 import { icon, decorateIcons } from './icons.js';
-import { importAssets, loadLibrary, loadRender, openLibrary, saveDraft, saveLook, saveRender, isRemoved } from './library.js';
+import { importAssets, loadLibrary, loadRender, openLibrary, saveDraft, saveLook, saveRender, saveCapturedReference, isRemoved } from './library.js';
 import { openAiDialog, openModelSettings, modelDialog } from './ai-dialog.js';
 import { openMirror, mirrorForLook, restoreWorn, mirrorImage, mirrorReferences, wornClothingKey, loadMirror, matchedFace, faceRevision, prepareCharacter, withMatchedFace, matchedOutfit, prepareClothing, withOutfit } from './mirror.js';
 import { openJobHistory, stableJSON } from './fitting-jobs.js';
@@ -504,6 +504,22 @@ async function addFiles(files, category) {
   drawInspector();
   return added;
 }
+async function openPreview3d() {
+  try {
+    const { openScene3d } = await import('./scene3d.js');
+    openScene3d({
+      notify,
+      async onSaveCapture(blob, name) {
+        const added = await saveCapturedReference(blob, name);
+        assets.unshift(...added);
+        drawInspector();
+        return added;
+      }
+    });
+  } catch (error) {
+    notify(error.message || '无法打开 3D 预览');
+  }
+}
 function browse(mode,initialCategory='all') {
   openLibrary({ mode, assets: [...assets], looks: [...looks], initialCategory, onLibraryChange:render, onImport: addFiles,
     facePortrait: id => matchedFace(id)?.portraitSrc,
@@ -793,6 +809,7 @@ function bind() {
   byId('nav-list').onclick = () => wardrobe.openList();
   byId('nav-more').onclick = moreDialog;
   byId('nav-models').onclick = () => openModelSettings(() => notify('模型设置已保存'));
+  byId('nav-3d').onclick = () => openPreview3d();
   byId('open-mirror').onclick=()=>editMirror().catch(e=>notify(e.message));
   byId('open-mirror').disabled = false;
   byId('favorite-current').onclick = () => {
@@ -942,7 +959,7 @@ async function start() {
   render();
   bind();
   function openLinkedTool(){
-    const tool={'#models':'nav-models','#mirror':'open-mirror'}[location.hash];
+    const tool={'#models':'nav-models','#mirror':'open-mirror','#3d':'nav-3d'}[location.hash];
     if(!tool)return;
     window.history.replaceState(null,'',location.pathname+location.search);
     byId(tool).click();
